@@ -3,6 +3,7 @@ import type { StackFrame } from '@trace/trace'
 import type { LocatorMatches } from './lib/locatorMatch'
 import type { Snapshot, SnapshotTab } from './lib/snapshots'
 import type { TimeRange } from './lib/timeline'
+import type { ArchiveLoaderModule, ReportTrace, TraceReport } from './report'
 import { buildActionTree, nextActionByStartTime, TraceModel } from '@isomorphic/trace/traceModel'
 import { useStorage } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -12,6 +13,8 @@ import { allResources, resourcesForAction, resourcesInWindow } from './lib/netwo
 import { advance, indexAt } from './lib/playback'
 import { collectSnapshots, snapshotInfoUrl, snapshotUrl } from './lib/snapshots'
 import { actionInWindow, screencastFrames as buildScreencastFrames, inWindow, normalizeRange } from './lib/timeline'
+
+declare const __REPORT_LOADER_PATH__: string
 
 export interface ActionItem {
   id: string
@@ -360,7 +363,80 @@ function isUnsupportedTraceVersion(message: string): boolean {
 let objectUrl: string | null = null
 let objectName = ''
 
+const report = shallowRef<TraceReport>()
+const reportVisible = ref(false)
+const openingReportTrace = shallowRef<ReportTrace | null>(null)
+const reportError = ref('')
+let archiveLoader: Promise<((file: File) => Promise<void>) | undefined> | undefined
+let archiveSelection = 0
+let selectingArchive = false
+
+function showReport(next: TraceReport | undefined): void {
+  report.value = next
+  reportVisible.value = !!next
+  openingReportTrace.value = null
+  reportError.value = ''
+}
+
 async function loadFile(file: File): Promise<void> {
+  const selection = ++archiveSelection
+  selectingArchive = true
+  const moduleUrl = new URL(__REPORT_LOADER_PATH__, document.baseURI).href
+  archiveLoader ??= import(/* @vite-ignore */ moduleUrl).then(
+    (loader: ArchiveLoaderModule) => loader.createArchiveLoader({
+      showReport,
+      loadTrace: loadTraceFile,
+      showError(message) {
+        if (reportVisible.value) {
+          reportError.value = message
+        }
+        else {
+          errorKind.value = 'generic'
+          errorMessage.value = message
+          status.value = 'error'
+        }
+      },
+    }),
+    () => undefined,
+  )
+  reportError.value = ''
+  try {
+    const open = await archiveLoader
+    if (selection === archiveSelection)
+      await (open ?? loadTraceFile)(file)
+  }
+  finally {
+    if (selection === archiveSelection)
+      selectingArchive = false
+  }
+}
+
+async function openReportTrace(trace: ReportTrace): Promise<void> {
+  if (openingReportTrace.value || selectingArchive)
+    return
+  const selection = archiveSelection
+  const currentReport = report.value
+  const isCurrent = () => selection === archiveSelection && report.value === currentReport
+  openingReportTrace.value = trace
+  reportError.value = ''
+  try {
+    const file = await trace.extract()
+    if (isCurrent() && reportVisible.value) {
+      reportVisible.value = false
+      await loadTraceFile(file)
+    }
+  }
+  catch (error) {
+    if (isCurrent())
+      reportError.value = error instanceof Error ? error.message : String(error)
+  }
+  finally {
+    if (openingReportTrace.value === trace)
+      openingReportTrace.value = null
+  }
+}
+
+async function loadTraceFile(file: File): Promise<void> {
   if (objectUrl)
     URL.revokeObjectURL(objectUrl)
   objectUrl = URL.createObjectURL(file)
@@ -909,6 +985,11 @@ export function useTraceStore() {
     boundaries,
     load,
     loadFile,
+    report,
+    reportVisible,
+    reportError,
+    openingReportTrace,
+    openReportTrace,
     ensureServiceWorker,
     consumePendingLoad,
     traceParam,

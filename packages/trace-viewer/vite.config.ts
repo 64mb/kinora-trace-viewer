@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
@@ -29,9 +29,15 @@ const demoTraceVersion = createHash('sha1')
   .digest('hex')
   .slice(0, 8)
 
-export default defineConfig(({ command }) => ({
+const reportLoaderDir = 'report-loader'
+const reportLoaderModules = readdirSync(path.resolve(import.meta.dirname, 'public', reportLoaderDir))
+  .filter(name => /^report-loader-[a-f0-9]{16}\.mjs$/.test(name))
+if (reportLoaderModules.length !== 1)
+  throw new Error('Expected one versioned report loader. Run pnpm prepare:report-loader first.')
+
+export default defineConfig(({ command, isPreview }) => ({
   // Prod build is served by the dashboard under /trace/; dev runs at root.
-  base: command === 'build' ? '/trace/' : '/',
+  base: command === 'build' || isPreview ? '/trace/' : '/',
   // Dedicated port so the service worker always lives on its own origin,
   // separate from the dashboard app (5173).
   server: { port: 5174, strictPort: true },
@@ -52,6 +58,7 @@ export default defineConfig(({ command }) => ({
       : undefined,
   ],
   define: {
+    __REPORT_LOADER_PATH__: JSON.stringify(`${reportLoaderDir}/${reportLoaderModules[0]}`),
     __DEMO_TRACE_VERSION__: JSON.stringify(demoTraceVersion),
     __KINORA_RELEASE__: JSON.stringify(release),
   },

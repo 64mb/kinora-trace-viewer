@@ -18,10 +18,6 @@ function onPick(event: Event): void {
   if (file)
     void store.loadFile(file)
 }
-
-function openDemo(): void {
-  void store.load(new URL(`fixtures/demo.zip?v=${__DEMO_TRACE_VERSION__}`, location.href).href, 'demo.zip')
-}
 </script>
 
 <template>
@@ -40,19 +36,16 @@ function openDemo(): void {
         <FileUp class="size-5 text-muted-foreground" aria-hidden="true" />
       </div>
       <h1 class="mt-5 text-lg font-semibold tracking-tight">
-        Open a Playwright trace
+        Open a Playwright trace or HTML report
       </h1>
       <p class="mt-2 max-w-sm text-pretty text-sm text-muted-foreground">
-        Drag a <code class="font-mono text-[13px]">trace.zip</code> anywhere on this page, or pick one below.
+        Drag a ZIP anywhere on this page, or pick one below.
       </p>
     </template>
 
     <div class="flex flex-wrap items-center justify-center gap-3" :class="compact ? '' : 'mt-6'">
       <Button data-testid="choose-trace" @click="input?.click()">
-        Choose trace.zip
-      </Button>
-      <Button variant="outline" data-testid="open-demo" @click="openDemo">
-        Open a demo trace
+        Choose ZIP
       </Button>
     </div>
 

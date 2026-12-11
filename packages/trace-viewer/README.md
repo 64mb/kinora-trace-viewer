@@ -4,6 +4,28 @@ Playwright trace replay engine, vendored from
 [microsoft/playwright](https://github.com/microsoft/playwright) (Apache-2.0),
 plus kinora's own UI on top.
 
+## Build and preview the 64mb trace viewer
+
+This branch builds on Kinora `v0.29.0` (`fc46092d5e8d72bd0dacef1b7306bcd75ff4cc8f`).
+Use Node.js 26.14.0 and pnpm 12.26.0, as pinned in the repository. From the
+repository root:
+
+```sh
+pnpm --filter @kinora/trace-viewer... install --frozen-lockfile
+env -u SENTRY_AUTH_TOKEN -u VITE_KINORA_SENTRY_DSN pnpm --filter @kinora/trace-viewer build
+pnpm --filter @kinora/trace-viewer preview
+```
+
+Open `http://localhost:4173/trace/` and choose a trace ZIP or a ZIP containing
+a Playwright HTML report and its `data/` directory. For a report, select a trace
+in the list and use **Report traces** to return to the list.
+
+The build writes `packages/trace-viewer/dist/`. Serve its contents under
+`/trace/` on localhost or HTTPS so the service worker can replay traces. Serve
+`.mjs` as JavaScript and keep the generated `report-loader/` directory together
+with the rest of the output. The build obtains zip.js and its BSD-3-Clause
+license from the pinned workspace dependency.
+
 ## Layout
 
 - `src/core/` - **vendored** engine, synced from Playwright `v1.65.2`.

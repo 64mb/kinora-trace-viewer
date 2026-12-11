@@ -13,8 +13,9 @@
     "fixtures:generate": "node scripts/generate-trace-fixtures.mjs",
     "build:sw": "vite build --config vite.sw.config.ts",
     "build:console-api": "vite build --config vite.console.config.ts",
-    "dev": "pnpm build:sw && pnpm build:console-api && vite",
-    "build": "pnpm build:sw && pnpm build:console-api && vite build",
+    "prepare:report-loader": "node scripts/prepare-report-loader.mjs",
+    "dev": "pnpm prepare:report-loader && pnpm build:sw && pnpm build:console-api && vite",
+    "build": "pnpm prepare:report-loader && pnpm build:sw && pnpm build:console-api && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -13,6 +13,7 @@ export default antfu(
       'packages/trace-viewer/src/core/**',
       'packages/trace-viewer/src/sw/**',
       'packages/trace-viewer/src/sw-main.ts',
+      'packages/trace-viewer/public/report-loader/**',
       'packages/trace-viewer/public/sw.bundle.js',
       'packages/trace-viewer/public/console-api.bundle.js',
     ],

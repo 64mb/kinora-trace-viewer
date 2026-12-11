@@ -5,7 +5,8 @@ const DEMO_ZIP = fileURLToPath(new URL('../public/fixtures/demo.zip', import.met
 
 test('shows the drop zone when no trace is requested', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Open a Playwright trace' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Open a Playwright trace or HTML report' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open a demo trace' })).toHaveCount(0)
   await expect(page.getByTestId('action')).toHaveCount(0)
 })
 
@@ -38,19 +39,13 @@ test('replays the snapshot of a trace opened from disk', async ({ page }) => {
   await expect(frame.getByText('Order complete')).toBeVisible()
 })
 
-test('falls back to the demo trace from the drop zone', async ({ page }) => {
-  await page.goto('/')
-  await page.getByTestId('open-demo').click()
-  await expect(page.getByTestId('action').first()).toBeVisible()
-})
-
 test('Back returns to the drop zone and Forward reopens the dropped trace', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('trace-file-input').setInputFiles(DEMO_ZIP)
   await expect(page.getByTestId('action').first()).toBeVisible()
 
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Open a Playwright trace' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Open a Playwright trace or HTML report' })).toBeVisible()
   await page.goForward()
   await expect(page.getByTestId('action').first()).toBeVisible()
   await expect(page.getByText('demo.zip')).toBeVisible()

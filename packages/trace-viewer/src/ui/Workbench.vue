@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import type { ColorMode } from '@kinora/ui/theme'
+import { Button } from '@kinora/ui/button'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@kinora/ui/dropdown-menu'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@kinora/ui/resizable'
 import { colorMode } from '@kinora/ui/theme'
 import { TooltipProvider } from '@kinora/ui/tooltip'
-import { Download, Loader2, Monitor, Moon, PanelBottom, PanelRight, Settings, Sun } from '@lucide/vue'
+import { ArrowLeft, Download, Loader2, Monitor, Moon, PanelBottom, PanelRight, Settings, Sun } from '@lucide/vue'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { computed, onMounted } from 'vue'
 import ActionsList from './components/ActionsList.vue'
 import DetailTabs from './components/DetailTabs.vue'
+import ReportTraceList from './components/ReportTraceList.vue'
 import SnapshotPlayer from './components/SnapshotPlayer.vue'
 import Timeline from './components/Timeline.vue'
 import TraceDropZone from './components/TraceDropZone.vue'
@@ -92,7 +94,7 @@ onMounted(() => {
         class="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
       >
         <div class="pointer-events-none rounded-xl border-2 border-dashed border-signal px-10 py-8 text-sm font-medium">
-          Drop trace.zip to open it
+          Drop ZIP to open it
         </div>
       </div>
       <!-- global top bar -->
@@ -101,13 +103,22 @@ onMounted(() => {
         <div class="flex min-w-0 items-baseline gap-2.5">
           <span class="text-sm font-semibold tracking-tight">kinora</span>
           <span class="font-mono text-[11px] text-muted-foreground">trace</span>
-          <span v-if="store.traceName.value || store.model.value?.title" class="min-w-0 truncate text-xs text-muted-foreground">
+          <span v-if="!store.reportVisible.value && (store.traceName.value || store.model.value?.title)" class="min-w-0 truncate text-xs text-muted-foreground">
             · {{ store.traceName.value || store.model.value?.title }}
           </span>
         </div>
         <div class="ml-auto flex items-center gap-1">
+          <Button
+            v-if="store.report.value && !store.reportVisible.value"
+            variant="ghost"
+            size="sm"
+            @click="store.reportVisible.value = true"
+          >
+            <ArrowLeft class="size-4" />
+            Report traces
+          </Button>
           <button
-            v-if="store.status.value === 'ready' && store.traceUri.value"
+            v-if="!store.reportVisible.value && store.status.value === 'ready' && store.traceUri.value"
             type="button"
             data-testid="download-trace"
             class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -118,7 +129,7 @@ onMounted(() => {
             <Download class="size-4" />
           </button>
           <button
-            v-if="store.status.value === 'ready'"
+            v-if="!store.reportVisible.value && store.status.value === 'ready'"
             type="button"
             data-testid="details-dock"
             class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -157,7 +168,15 @@ onMounted(() => {
       </header>
 
       <!-- empty / loading / error -->
-      <TraceDropZone v-if="store.status.value === 'idle'" />
+      <ReportTraceList
+        v-if="store.reportVisible.value && store.report.value"
+        :report="store.report.value"
+        :opening="store.openingReportTrace.value"
+        :error="store.reportError.value"
+        @open="store.openReportTrace"
+        @close="store.reportVisible.value = false"
+      />
+      <TraceDropZone v-else-if="store.status.value === 'idle'" />
       <div v-else-if="store.status.value === 'loading'" class="flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
         <div class="flex items-center gap-2">
           <Loader2 class="size-4 animate-spin" />
